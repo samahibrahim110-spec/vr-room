@@ -96,8 +96,8 @@
 
       <!-- ===== ROOM SHELL: floor + three walls (6 m x 6 m, 3 m high) ===== -->
       <a-plane id="floor" position="0 0 -2" rotation="-90 0 0" width="6" height="6" color="#C8A27A" shadow="receive: true"></a-plane>
-      <!-- MODIFIED: back wall colour changed from cream #F2EAD3 to sage green #8FA98B -->
-      <a-box id="back-wall"  position="0 1.5 -5"  width="6" height="3" depth="0.1" color="#8FA98B" shadow="receive: true"></a-box>
+      <!-- MODIFIED (Assignment 04, edited on GitHub): back wall colour changed from sage green #8FA98B to terracotta #C9785B -->
+      <a-box id="back-wall"  position="0 1.5 -5"  width="6" height="3" depth="0.1" color="#C9785B" shadow="receive: true"></a-box>
       <a-box id="left-wall"  position="-3 1.5 -2" width="0.1" height="3" depth="6" color="#E8DCC2" shadow="receive: true"></a-box>
       <a-box id="right-wall" position="3 1.5 -2"  width="0.1" height="3" depth="6" color="#E8DCC2" shadow="receive: true"></a-box>
       <!-- skirting boards -->
@@ -232,7 +232,7 @@
     <script>
       const chair = document.querySelector('#chair');
       const wall  = document.querySelector('#back-wall');
-      const START = { pos: '1.3 0 -2.4', rot: '0 240 0', colour: '#8FA98B' };
+      const START = { pos: '1.3 0 -2.4', rot: '0 240 0', colour: '#C9785B' };
       const LIMIT = 2.4;   // keep the chair inside the room
 
       function round(v) { return Math.round(v * 100) / 100; }
