@@ -38,7 +38,7 @@
       #bar button { margin: 2px 1px; padding: 7px 9px; border: 0; border-radius: 5px; background: #2c4a60;
                     color: #fff; cursor: pointer; font-size: 12px; }
       #bar button.on { outline: 2px solid #F2EAD3; }
-      #bar #d1 { background: #C9785B; }  #bar #d2 { background: #6F8C6B; }
+      #bar #d1 { background: #2B4A6F; }  #bar #d2 { background: #6F8C6B; }
       #bar #enter { background: #E3C565; color: #172b39; font-weight: bold; }
       #status { font: 12px Arial, sans-serif; color: #F2EAD3; margin-left: 4px; }
       body.notools #panel, body.notools #campanel { display: none; }
@@ -55,7 +55,7 @@
     <div id="bar">
       <span id="design">
         <b>Design alternatives:</b>
-        <button id="d1" onclick="applyDesign(1)">Design 1 &ndash; Warm Terracotta</button>
+        <button id="d1" onclick="applyDesign(1)">Design 1 &ndash; Deep Navy</button>
         <button id="d2" onclick="applyDesign(2)">Design 2 &ndash; Calm Sage</button><br>
         <button onclick="chairColour('#B03A2E')">Red Chair</button>
         <button onclick="chairColour('#2F5D8A')">Blue Chair</button>
@@ -137,7 +137,8 @@
       <!-- ===== ROOM SHELL: floor + three walls (6 m x 6 m, 3 m high) ===== -->
       <a-plane id="floor" position="0 0 -2" rotation="-90 0 0" width="6" height="6" color="#C8A27A" shadow="receive: true"></a-plane>
       <!-- MODIFIED (Assignment 04, edited on GitHub): back wall colour changed from sage green #8FA98B to terracotta #C9785B -->
-      <a-box id="back-wall"  position="0 1.5 -5"  width="6" height="3" depth="0.1" color="#C9785B" shadow="receive: true"></a-box>
+      <!-- MODIFIED (Assignment 05): Design 1 changed from Warm Terracotta to Deep Navy, back wall #1F3A5F -->
+      <a-box id="back-wall"  position="0 1.5 -5"  width="6" height="3" depth="0.1" color="#1F3A5F" shadow="receive: true"></a-box>
       <a-box id="left-wall"  position="-3 1.5 -2" width="0.1" height="3" depth="6" color="#E8DCC2" shadow="receive: true"></a-box>
       <a-box id="right-wall" position="3 1.5 -2"  width="0.1" height="3" depth="6" color="#E8DCC2" shadow="receive: true"></a-box>
       <!-- skirting boards -->
@@ -262,12 +263,12 @@
       <a-circle id="art2-fg" position="0.5 1.75 -4.905" radius="0.13" material="color: #F2EAD3; shader: flat"></a-circle>
 
       <!-- ===== DEVELOPED: DECOR THAT BELONGS TO EACH DESIGN ===== -->
-      <!-- Design 1 decor: rust throw on the sofa, mustard pouf, candles = warm social evening -->
+      <!-- Design 1 decor: mustard throw on the sofa, navy velvet pouf, candles = elegant social evening -->
       <a-entity id="decor1" shadow="cast: true">
-        <a-box position="0.72 0.53 -4.3"  width="0.5" height="0.03" depth="0.66" color="#9B3D2E"></a-box>
-        <a-box position="0.72 0.38 -3.96" width="0.5" height="0.3"  depth="0.03" color="#9B3D2E"></a-box>
-        <a-cylinder position="-0.7 0.2 -1.75" radius="0.26" height="0.4" color="#D4A24C"></a-cylinder>
-        <a-cylinder position="-0.7 0.405 -1.75" radius="0.24" height="0.02" color="#C08F3E"></a-cylinder>
+        <a-box position="0.72 0.53 -4.3"  width="0.5" height="0.03" depth="0.66" color="#D4A24C"></a-box>
+        <a-box position="0.72 0.38 -3.96" width="0.5" height="0.3"  depth="0.03" color="#D4A24C"></a-box>
+        <a-cylinder position="-0.7 0.2 -1.75" radius="0.26" height="0.4" color="#2B4A6F"></a-cylinder>
+        <a-cylinder position="-0.7 0.405 -1.75" radius="0.24" height="0.02" color="#22395A"></a-cylinder>
         <a-cylinder position="0.05 0.5 -3.1"  radius="0.03" height="0.11" color="#F5EBDD"></a-cylinder>
         <a-cylinder position="0.13 0.48 -3.14" radius="0.03" height="0.07" color="#F5EBDD"></a-cylinder>
         <a-sphere position="0.05 0.57 -3.1" radius="0.012" material="color: #FFB347; shader: flat"></a-sphere>
@@ -302,7 +303,7 @@
           <a-plane width="1.36" height="0.42" material="color: #172b39; opacity: 0.85; transparent: true; shader: flat"></a-plane>
           <!-- white frame behind the button of the current design -->
           <a-plane id="vrsel" position="-0.43 0.04 0.005" width="0.44" height="0.26" material="color: #F2EAD3; shader: flat"></a-plane>
-          <a-plane class="vrbtn" data-act="d1" position="-0.43 0.04 0.01" width="0.4" height="0.22" material="color: #C9785B; shader: flat"
+          <a-plane class="vrbtn" data-act="d1" position="-0.43 0.04 0.01" width="0.4" height="0.22" material="color: #2B4A6F; shader: flat"
                    text="value: Design 1; align: center; color: #FFFFFF; width: 1.2"></a-plane>
           <a-plane class="vrbtn" data-act="d2" position="0 0.04 0.01" width="0.4" height="0.22" material="color: #6F8C6B; shader: flat"
                    text="value: Design 2; align: center; color: #FFFFFF; width: 1.2"></a-plane>
@@ -318,7 +319,7 @@
     <script>
       const chair = document.querySelector('#chair');
       const wall  = document.querySelector('#back-wall');
-      const START = { pos: '1.3 0 -2.4', rot: '0 240 0', colour: '#C9785B' };
+      const START = { pos: '1.3 0 -2.4', rot: '0 240 0', colour: '#1F3A5F' };
       const LIMIT = 2.4;   // keep the chair inside the room
 
       function round(v) { return Math.round(v * 100) / 100; }
@@ -390,9 +391,9 @@
         B: { pos: '1.3 0 -2.4',  rot: '0 240 0' }    // conversation seat facing the sofa
       };
       const DESIGNS = {
-        1: { name: 'Warm Terracotta', back: '#C9785B', sides: '#E8DCC2', chair: '#B03A2E', layout: 'B',
-             sofa: '#5E6E84', cush: ['#D4A24C', '#C8664B'], rug: ['#E9DFCF', '#D6C3A5'], floor: '#C8A27A', lamp: '#FFD9A0',
-             curtain: '#EADBC8', art: ['#D4A24C', '#C8664B', '#7F9BB3', '#F2EAD3'] },
+        1: { name: 'Deep Navy', back: '#1F3A5F', sides: '#ECE6DA', chair: '#9A5B34', layout: 'B',
+             sofa: '#CDBFA8', cush: ['#D4A24C', '#2B4A6F'], rug: ['#EFE7DA', '#D9CBB3'], floor: '#8E6547', lamp: '#FFD39A',
+             curtain: '#E8DFD0', art: ['#E3C565', '#1F3A5F', '#C8A27A', '#F2EAD3'] },
         2: { name: 'Calm Sage', back: '#A8BBA2', sides: '#F1EEE6', chair: '#2F5D8A', layout: 'A',
              sofa: '#B9B4AA', cush: ['#6F8C6B', '#E3C565'], rug: ['#F3F0EA', '#DCD7CC'], floor: '#DDC29C', lamp: '#FFF1D6',
              curtain: '#F4F1EA', art: ['#F1EEE6', '#6F8C6B', '#2F5D8A', '#E3C565'] }
