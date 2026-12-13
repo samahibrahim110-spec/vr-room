@@ -2,11 +2,12 @@
 <html>
   <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My VR Room - Interactive Living Room</title>
     <!-- A-Frame: a web framework for building 3D / VR scenes with HTML -->
     <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
     <style>
-      #panel { position: fixed; left: 14px; bottom: 14px; z-index: 10; width: 280px;
+      #panel { position: fixed; left: 8px; bottom: 8px; z-index: 10; width: 280px;
                background: rgba(255,255,255,0.92); border-radius: 10px; padding: 10px 12px;
                font: 13px/1.35 Arial, sans-serif; color: #333; box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
       #panel h3 { margin: 0 0 6px; font-size: 14px; color: #1F4E79; }
@@ -18,7 +19,7 @@
       #panel select, #panel input[type=color] { font-size: 12px; vertical-align: middle; }
       #panel input[type=color] { width: 30px; height: 26px; padding: 0; border: none; background: none; cursor: pointer; }
       #panel .num { width: 44px; font-size: 12px; padding: 2px; }
-      #campanel { position: fixed; right: 14px; top: 14px; z-index: 10; width: 230px;
+      #campanel { position: fixed; right: 8px; top: 8px; z-index: 10; width: 230px;
                   background: rgba(255,255,255,0.92); border-radius: 10px; padding: 10px 12px;
                   font: 13px/1.35 Arial, sans-serif; color: #333; box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
       #campanel h3 { margin: 0 0 6px; font-size: 14px; color: #1F4E79; }
@@ -28,9 +29,44 @@
       #campanel input[type=range] { width: 120px; vertical-align: middle; }
       #camout { font-family: Consolas, monospace; font-size: 11px; background: #F4F6F7; padding: 4px; border-radius: 5px; }
       #readout { font-family: Consolas, monospace; font-size: 11.5px; background: #F4F6F7; padding: 5px; border-radius: 5px; }
+      /* ===== ASSIGNMENT 05: design alternatives + VR bar ===== */
+      body { margin: 0; }
+      #bar { position: fixed; top: 8px; left: 8px; z-index: 9999; max-width: calc(100% - 300px);
+             background: #172b39; color: #fff; padding: 8px 10px; border-radius: 8px;
+             font: 13px/1.35 Arial, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+      #bar b { color: #F2EAD3; }
+      #bar button { margin: 2px 1px; padding: 7px 9px; border: 0; border-radius: 5px; background: #2c4a60;
+                    color: #fff; cursor: pointer; font-size: 12px; }
+      #bar button.on { outline: 2px solid #F2EAD3; }
+      #bar #d1 { background: #C9785B; }  #bar #d2 { background: #6F8C6B; }
+      #bar #enter { background: #E3C565; color: #172b39; font-weight: bold; }
+      #status { font: 12px Arial, sans-serif; color: #F2EAD3; margin-left: 4px; }
+      body.notools #panel, body.notools #campanel { display: none; }
+      body.vr #panel, body.vr #campanel, body.vr #design { display: none; }
+      body.vr #bar { max-width: none; padding: 4px 6px; background: rgba(23,43,57,0.75); }
+      @media (max-width: 760px) { #bar { max-width: none; right: 8px; } }
     </style>
   </head>
   <body>
+
+    <!-- ===== ASSIGNMENT 05: DESIGN ALTERNATIVES + MOBILE VR BAR ===== -->
+    <div id="bar">
+      <span id="design">
+        <b>Design alternatives:</b>
+        <button id="d1" onclick="applyDesign(1)">Design 1 &ndash; Warm Terracotta</button>
+        <button id="d2" onclick="applyDesign(2)">Design 2 &ndash; Calm Sage</button><br>
+        <button onclick="chairColour('#B03A2E')">Red Chair</button>
+        <button onclick="chairColour('#2F5D8A')">Blue Chair</button>
+        <button onclick="setLayout('A')">Layout A</button>
+        <button onclick="setLayout('B')">Layout B</button>
+        <button onclick="backWall('#E8DCC8')">Beige Wall</button>
+        <button onclick="backWall('#A8BBA2')">Green Wall</button>
+        <button onclick="resetRoom()">Reset</button>
+        <button onclick="document.body.classList.toggle('notools')">Tools</button><br>
+      </span>
+      <button id="enter">Enter VR</button><button id="exit" hidden>Exit VR</button><button id="reset" hidden>Recenter</button>
+      <span id="status"></span>
+    </div>
 
     <!-- ===== ON-SCREEN CONTROL PANEL ===== -->
     <div id="panel">
@@ -85,7 +121,8 @@
       <div id="camout"></div>
     </div>
 
-    <a-scene background="color: #DCE6EC" shadow="type: pcfsoft" renderer="antialias: true">
+    <a-scene background="color: #DCE6EC" shadow="type: pcfsoft" renderer="antialias: true"
+             vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
 
       <!-- ===== LIGHTS ===== -->
       <a-entity light="type: ambient; color: #FFFFFF; intensity: 1.1"></a-entity>
@@ -106,20 +143,20 @@
       <a-box position="2.93 0.05 -2"  width="0.04" height="0.1" depth="6" color="#FFFFFF"></a-box>
 
       <!-- ===== RUG ===== -->
-      <a-plane position="0 0.006 -3.2" rotation="-90 0 0" width="3.0" height="2.2" color="#E9DFCF" shadow="receive: true"></a-plane>
-      <a-plane position="0 0.008 -3.2" rotation="-90 0 0" width="2.7" height="1.9" color="#D6C3A5" shadow="receive: true"></a-plane>
+      <a-plane id="rug-outer" position="0 0.006 -3.2" rotation="-90 0 0" width="3.0" height="2.2" color="#E9DFCF" shadow="receive: true"></a-plane>
+      <a-plane id="rug-inner" position="0 0.008 -3.2" rotation="-90 0 0" width="2.7" height="1.9" color="#D6C3A5" shadow="receive: true"></a-plane>
 
       <!-- ===== SOFA (against the back wall) ===== -->
       <a-entity id="sofa" position="0 0 -4.4" shadow="cast: true">
-        <a-box position="0 0.22 0"       width="2.2"  height="0.3"  depth="0.9"  color="#5E6E84"></a-box>
-        <a-box position="-0.54 0.43 0.05" width="1.04" height="0.13" depth="0.76" color="#71819A"></a-box>
-        <a-box position="0.54 0.43 0.05"  width="1.04" height="0.13" depth="0.76" color="#71819A"></a-box>
-        <a-box position="0 0.68 -0.35"   width="2.2"  height="0.55" depth="0.2"  color="#5E6E84"></a-box>
-        <a-box position="-1.06 0.33 0"   width="0.14" height="0.6"  depth="0.9"  color="#56657A"></a-box>
-        <a-box position="1.06 0.33 0"    width="0.14" height="0.6"  depth="0.9"  color="#56657A"></a-box>
+        <a-box position="0 0.22 0"       class="sofaColor" data-f="1" width="2.2"  height="0.3"  depth="0.9"  color="#5E6E84"></a-box>
+        <a-box position="-0.54 0.43 0.05" class="sofaColor" data-f="1.12" width="1.04" height="0.13" depth="0.76" color="#71819A"></a-box>
+        <a-box position="0.54 0.43 0.05"  class="sofaColor" data-f="1.12" width="1.04" height="0.13" depth="0.76" color="#71819A"></a-box>
+        <a-box position="0 0.68 -0.35"   class="sofaColor" data-f="1" width="2.2"  height="0.55" depth="0.2"  color="#5E6E84"></a-box>
+        <a-box position="-1.06 0.33 0"   class="sofaColor" data-f="0.92" width="0.14" height="0.6"  depth="0.9"  color="#56657A"></a-box>
+        <a-box position="1.06 0.33 0"    class="sofaColor" data-f="0.92" width="0.14" height="0.6"  depth="0.9"  color="#56657A"></a-box>
         <!-- cushions -->
-        <a-box position="-0.7 0.68 -0.18" rotation="-12 10 0" width="0.42" height="0.42" depth="0.12" color="#D4A24C"></a-box>
-        <a-box position="0.7 0.68 -0.18"  rotation="-12 -10 0" width="0.42" height="0.42" depth="0.12" color="#C8664B"></a-box>
+        <a-box id="cush-l" position="-0.7 0.68 -0.18" rotation="-12 10 0" width="0.42" height="0.42" depth="0.12" color="#D4A24C"></a-box>
+        <a-box id="cush-r" position="0.7 0.68 -0.18"  rotation="-12 -10 0" width="0.42" height="0.42" depth="0.12" color="#C8664B"></a-box>
         <!-- legs -->
         <a-cylinder position="-1 0.035 0.36"  radius="0.03" height="0.07" color="#3B2A1E"></a-cylinder>
         <a-cylinder position="1 0.035 0.36"   radius="0.03" height="0.07" color="#3B2A1E"></a-cylinder>
@@ -142,11 +179,11 @@
       <!-- ===== ARMCHAIR (the movable chair) ===== -->
       <!-- MODIFIED: chair moved from "-1.3 0 -2.4" to "1.3 0 -2.4" and turned from 120 to 240 degrees -->
       <a-entity id="chair" position="1.3 0 -2.4" rotation="0 240 0" shadow="cast: true">
-        <a-box position="0 0.32 0"       width="0.8"  height="0.25" depth="0.75" color="#B03A2E"></a-box>
-        <a-box position="0 0.49 0.04"    width="0.6"  height="0.1"  depth="0.62" color="#C0463A"></a-box>
-        <a-box position="0 0.72 -0.3"    width="0.8"  height="0.55" depth="0.16" color="#B03A2E"></a-box>
-        <a-box position="-0.34 0.55 0"   width="0.12" height="0.22" depth="0.75" color="#A3352A"></a-box>
-        <a-box position="0.34 0.55 0"    width="0.12" height="0.22" depth="0.75" color="#A3352A"></a-box>
+        <a-box class="chairColor" data-f="1"    position="0 0.32 0"       width="0.8"  height="0.25" depth="0.75" color="#B03A2E"></a-box>
+        <a-box class="chairColor" data-f="1.09" position="0 0.49 0.04"    width="0.6"  height="0.1"  depth="0.62" color="#C0463A"></a-box>
+        <a-box class="chairColor" data-f="1"    position="0 0.72 -0.3"    width="0.8"  height="0.55" depth="0.16" color="#B03A2E"></a-box>
+        <a-box class="chairColor" data-f="0.93" position="-0.34 0.55 0"   width="0.12" height="0.22" depth="0.75" color="#A3352A"></a-box>
+        <a-box class="chairColor" data-f="0.93" position="0.34 0.55 0"    width="0.12" height="0.22" depth="0.75" color="#A3352A"></a-box>
         <a-cylinder position="-0.32 0.1 0.3"  radius="0.025" height="0.2" color="#5A3A22"></a-cylinder>
         <a-cylinder position="0.32 0.1 0.3"   radius="0.025" height="0.2" color="#5A3A22"></a-cylinder>
         <a-cylinder position="-0.32 0.1 -0.3" radius="0.025" height="0.2" color="#5A3A22"></a-cylinder>
@@ -159,7 +196,7 @@
         <a-cylinder position="0 0.8 0"   radius="0.015" height="1.55" color="#2C2C2C"></a-cylinder>
         <a-cone position="0 1.62 0" radius-bottom="0.26" radius-top="0.15" height="0.32" open-ended="true"
                 material="color: #F3E6C8; side: double; emissive: #FFE2A8; emissiveIntensity: 0.5"></a-cone>
-        <a-entity position="0 1.5 0" light="type: point; color: #FFD9A0; intensity: 1.2; distance: 5"></a-entity>
+        <a-entity id="lamp-light" position="0 1.5 0" light="type: point; color: #FFD9A0; intensity: 1.2; distance: 5"></a-entity>
       </a-entity>
 
       <!-- ===== WINDOW + CURTAINS (left wall) ===== -->
@@ -223,7 +260,7 @@
 
       <!-- ===== CAMERA: eye height 1.6 m; mouse to look around, W A S D to walk; camera panel changes the view ===== -->
       <a-entity id="rig" position="0 0 1">
-        <a-camera id="cam" position="0 1.6 0" camera="fov: 80" wasd-controls="acceleration: 20" look-controls></a-camera>
+        <a-camera id="cam" position="0 1.6 0" camera="fov: 80" wasd-controls="acceleration: 20" look-controls="magicWindowTrackingEnabled: false"></a-camera>
       </a-entity>
 
     </a-scene>
@@ -247,7 +284,8 @@
           'chair position="' + round(p.x) + ' ' + round(p.y) + ' ' + round(p.z) + '"<br>' +
           'chair rotation="0 ' + round(r.y) + ' 0"<br>' +
           'back wall colour="' + wall.getAttribute('color') + '"<br>' +
-          'side walls colour="' + document.querySelector('#left-wall').getAttribute('color') + '"';
+          'side walls colour="' + document.querySelector('#left-wall').getAttribute('color') + '"<br>' +
+          'chair colour="' + document.querySelector('.chairColor').getAttribute('color') + '"';
       }
 
       // place the chair at exact coordinates typed by the user
@@ -294,13 +332,55 @@
         return 'rgb(' + (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ')';
       }
 
-      function resetRoom() {
-        chair.setAttribute('position', START.pos);
-        chair.setAttribute('rotation', START.rot);
-        wall.setAttribute('color', START.colour);
-        document.querySelector('#left-wall').setAttribute('color', '#E8DCC2');
-        document.querySelector('#right-wall').setAttribute('color', '#E8DCC2');
+      // Reset returns the room to Design 1, the published starting state
+      function resetRoom() { applyDesign(1); }
+
+      // ===== ASSIGNMENT 05: TWO DESIGN ALTERNATIVES =====
+      const LAYOUTS = {
+        A: { pos: '-1.3 0 -2.4', rot: '0 120 0' },   // reading corner by the window
+        B: { pos: '1.3 0 -2.4',  rot: '0 240 0' }    // conversation seat facing the sofa
+      };
+      const DESIGNS = {
+        1: { name: 'Warm Terracotta', back: '#C9785B', sides: '#E8DCC2', chair: '#B03A2E', layout: 'B',
+             sofa: '#5E6E84', cush: ['#D4A24C', '#C8664B'], rug: ['#E9DFCF', '#D6C3A5'], floor: '#C8A27A', lamp: '#FFD9A0' },
+        2: { name: 'Calm Sage', back: '#A8BBA2', sides: '#F1EEE6', chair: '#2F5D8A', layout: 'A',
+             sofa: '#B9B4AA', cush: ['#6F8C6B', '#E3C565'], rug: ['#F3F0EA', '#DCD7CC'], floor: '#DDC29C', lamp: '#FFF1D6' }
+      };
+      let current = 1;
+
+      // make a lighter (f > 1) or darker (f < 1) tone of a colour, so each part keeps its shading
+      function shade(hex, f) {
+        const n = parseInt(hex.slice(1), 16);
+        const c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(v * f))); });
+        return '#' + c.map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
+      }
+      function paint(selector, c) {
+        document.querySelectorAll(selector).forEach(function (e) { e.setAttribute('color', shade(c, parseFloat(e.dataset.f || 1))); });
+      }
+      function chairColour(c) { paint('.chairColor', c); showValues(); }
+      function backWall(c) { wall.setAttribute('color', c); document.querySelector('#picker').value = c; showValues(); }
+      function setLayout(k) {
+        chair.setAttribute('position', LAYOUTS[k].pos);
+        chair.setAttribute('rotation', LAYOUTS[k].rot);
         showValues();
+      }
+      function applyDesign(n) {
+        const d = DESIGNS[n]; current = n;
+        wall.setAttribute('color', d.back);
+        document.querySelector('#left-wall').setAttribute('color', d.sides);
+        document.querySelector('#right-wall').setAttribute('color', d.sides);
+        document.querySelector('#floor').setAttribute('color', d.floor);
+        document.querySelector('#rug-outer').setAttribute('color', d.rug[0]);
+        document.querySelector('#rug-inner').setAttribute('color', d.rug[1]);
+        document.querySelector('#cush-l').setAttribute('color', d.cush[0]);
+        document.querySelector('#cush-r').setAttribute('color', d.cush[1]);
+        document.querySelector('#lamp-light').setAttribute('light', 'color', d.lamp);
+        paint('.sofaColor', d.sofa);
+        paint('.chairColor', d.chair);
+        document.querySelector('#picker').value = d.back;
+        document.querySelector('#d1').classList.toggle('on', n === 1);
+        document.querySelector('#d2').classList.toggle('on', n === 2);
+        setLayout(d.layout);
       }
 
       // ===== CAMERA VIEW CONTROLLER =====
@@ -367,9 +447,69 @@
       });
 
       document.querySelector('a-scene').addEventListener('loaded', function () {
-        showValues();
+        if (window.innerWidth < 760) document.body.classList.add('notools');   // phones: start with the big panels hidden
+        applyDesign(1);
         setView('entrance', document.querySelector('#campanel .view'));
+        setupVR();
       });
+
+      // ===== ASSIGNMENT 05: SMARTPHONE SPLIT-SCREEN VR (Cardboard style, 3DoF) =====
+      function setupVR() {
+        const scene = document.querySelector('a-scene'), view = cam;
+        const enter = document.querySelector('#enter'), exit = document.querySelector('#exit'),
+              recenter = document.querySelector('#reset'), status = document.querySelector('#status');
+        const T = AFRAME.THREE, renderer = scene.renderer, stereo = new T.StereoCamera();
+        stereo.eyeSep = 0.064;          // 64 mm between the two eyes
+        stereo.aspect = 0.5;            // each eye gets half of the screen
+        const original = renderer.render.bind(renderer), size = new T.Vector2();
+        let active = false, saved, raw = null, reference = null;
+        const euler = new T.Euler(), q = new T.Quaternion(), z = new T.Vector3(0, 0, 1),
+              fix = new T.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), rad = T.MathUtils.degToRad;
+
+        // phone orientation (alpha, beta, gamma) -> camera rotation
+        function orientation(e) {
+          if (e.alpha == null || e.beta == null || e.gamma == null) return;
+          const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+          euler.set(rad(e.beta), rad(e.alpha), -rad(e.gamma), 'YXZ');
+          raw = new T.Quaternion().setFromEuler(euler).multiply(fix).multiply(q.setFromAxisAngle(z, -rad(angle)));
+          if (!reference) { reference = raw.clone(); status.textContent = 'Tracking active'; }
+          view.object3D.quaternion.copy(saved.rotation).multiply(reference.clone().invert().multiply(raw));
+        }
+
+        // render the same room twice, from a left-eye and a right-eye camera, side by side
+        renderer.render = function (world, camera) {
+          if (!active || camera !== scene.camera) return original(world, camera);
+          camera.updateMatrixWorld(true); stereo.update(camera);
+          renderer.getSize(size); const w = Math.floor(size.x / 2), h = size.y;
+          renderer.setScissorTest(true);
+          renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); original(world, stereo.cameraL);
+          renderer.setViewport(w, 0, size.x - w, h); renderer.setScissor(w, 0, size.x - w, h); original(world, stereo.cameraR);
+          renderer.setScissorTest(false); renderer.setViewport(0, 0, size.x, h);
+        };
+
+        enter.onclick = async function () {
+          if (!window.isSecureContext) { status.textContent = 'Use HTTPS for sensors'; return; }
+          if (!window.DeviceOrientationEvent) { status.textContent = 'Orientation unavailable'; return; }
+          try {
+            if (typeof DeviceOrientationEvent.requestPermission === 'function' &&
+                await DeviceOrientationEvent.requestPermission() !== 'granted') { status.textContent = 'Permission denied'; return; }
+          } catch (err) { status.textContent = 'Sensor permission failed'; return; }
+          saved = { rotation: view.object3D.quaternion.clone() }; reference = null; raw = null;
+          view.setAttribute('look-controls', 'enabled', false); view.setAttribute('wasd-controls', 'enabled', false);
+          active = true; document.body.classList.add('vr');
+          enter.hidden = true; exit.hidden = false; recenter.hidden = false;
+          status.textContent = 'Waiting for sensor data; hold phone horizontally';
+          window.addEventListener('deviceorientation', orientation);
+        };
+        recenter.onclick = function () { if (raw) reference = raw.clone(); };
+        exit.onclick = function () {
+          active = false; window.removeEventListener('deviceorientation', orientation);
+          view.object3D.quaternion.copy(saved.rotation);
+          view.setAttribute('look-controls', 'enabled', true); view.setAttribute('wasd-controls', 'enabled', true);
+          document.body.classList.remove('vr');
+          enter.hidden = false; exit.hidden = true; recenter.hidden = true; status.textContent = 'Normal view';
+        };
+      }
     </script>
   </body>
 </html>
