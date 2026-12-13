@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>My VR Room - Interactive Living Room</title>
+    <!-- A-Frame: a web framework for building 3D / VR scenes with HTML -->
+    <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
+    <style>
+      #panel { position: fixed; left: 14px; bottom: 14px; z-index: 10; width: 280px;
+               background: rgba(255,255,255,0.92); border-radius: 10px; padding: 10px 12px;
+               font: 13px/1.35 Arial, sans-serif; color: #333; box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
+      #panel h3 { margin: 0 0 6px; font-size: 14px; color: #1F4E79; }
+      #panel .row { margin: 6px 0; }
+      #panel button { margin: 2px 1px; padding: 4px 7px; border: 1px solid #bbb; border-radius: 5px;
+                      background: #f6f6f6; cursor: pointer; font-size: 12px; }
+      #panel .swatch { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid #fff; outline: 1px solid #999; }
+      #panel .swatch.active { outline: 2px solid #1F4E79; transform: scale(1.12); }
+      #panel select, #panel input[type=color] { font-size: 12px; vertical-align: middle; }
+      #panel input[type=color] { width: 30px; height: 26px; padding: 0; border: none; background: none; cursor: pointer; }
+      #panel .num { width: 44px; font-size: 12px; padding: 2px; }
+      #campanel { position: fixed; right: 14px; top: 14px; z-index: 10; width: 230px;
+                  background: rgba(255,255,255,0.92); border-radius: 10px; padding: 10px 12px;
+                  font: 13px/1.35 Arial, sans-serif; color: #333; box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
+      #campanel h3 { margin: 0 0 6px; font-size: 14px; color: #1F4E79; }
+      #campanel button { margin: 2px 1px; padding: 4px 7px; border: 1px solid #bbb; border-radius: 5px;
+                         background: #f6f6f6; cursor: pointer; font-size: 12px; }
+      #campanel button.on { background: #1F4E79; color: #fff; border-color: #1F4E79; }
+      #campanel input[type=range] { width: 120px; vertical-align: middle; }
+      #camout { font-family: Consolas, monospace; font-size: 11px; background: #F4F6F7; padding: 4px; border-radius: 5px; }
+      #readout { font-family: Consolas, monospace; font-size: 11.5px; background: #F4F6F7; padding: 5px; border-radius: 5px; }
+    </style>
+  </head>
+  <body>
+
+    <!-- ===== ON-SCREEN CONTROL PANEL ===== -->
+    <div id="panel">
+      <h3>Interior controls</h3>
+      <div class="row"><b>Move armchair</b><br>
+        <button onclick="moveChair(-0.25, 0)">&larr; Left</button>
+        <button onclick="moveChair(0.25, 0)">Right &rarr;</button>
+        <button onclick="moveChair(0, -0.25)">&uarr; Back</button>
+        <button onclick="moveChair(0, 0.25)">&darr; Front</button><br>
+        <button onclick="rotateChair(15)">&#10226; Rotate</button>
+        <button onclick="rotateChair(-15)">Rotate &#10227;</button><br>
+        Type position: X <input class="num" id="inX" type="number" step="0.1">
+        Z <input class="num" id="inZ" type="number" step="0.1">
+        &deg; <input class="num" id="inR" type="number" step="15">
+        <button onclick="applyPosition()">Apply</button>
+      </div>
+      <div class="row"><b>Wall colour</b>
+        <select id="target" onchange="showValues()">
+          <option value="back">Back wall</option>
+          <option value="sides">Side walls</option>
+          <option value="all">All walls</option>
+        </select><br>
+        <button class="swatch" style="background:#F2EAD3" onclick="wallColour('#F2EAD3')" title="Cream"></button>
+        <button class="swatch" style="background:#8FA98B" onclick="wallColour('#8FA98B')" title="Sage green"></button>
+        <button class="swatch" style="background:#C9785B" onclick="wallColour('#C9785B')" title="Terracotta"></button>
+        <button class="swatch" style="background:#7F9BB3" onclick="wallColour('#7F9BB3')" title="Dusty blue"></button>
+        <button class="swatch" style="background:#D8B4A6" onclick="wallColour('#D8B4A6')" title="Blush pink"></button>
+        <button class="swatch" style="background:#E3C565" onclick="wallColour('#E3C565')" title="Mustard"></button>
+        <button class="swatch" style="background:#6E5A7E" onclick="wallColour('#6E5A7E')" title="Plum"></button>
+        <button class="swatch" style="background:#4A4E54" onclick="wallColour('#4A4E54')" title="Charcoal"></button>
+        <input type="color" id="picker" value="#F2EAD3" oninput="wallColour(this.value)" title="Any colour">
+      </div>
+      <div id="readout"></div>
+      <div class="row"><button onclick="resetRoom()">Reset</button>
+        <span style="font-size:11px;color:#777">Keys: J L I K move, R rotate</span></div>
+    </div>
+
+    <!-- ===== CAMERA VIEW PANEL ===== -->
+    <div id="campanel">
+      <h3>Camera view</h3>
+      <div><button class="view" onclick="setView('entrance', this)">Entrance</button>
+        <button class="view" onclick="setView('corner', this)">Corner</button>
+        <button class="view" onclick="setView('window', this)">Window</button>
+        <button class="view" onclick="setView('seated', this)">Seated</button>
+        <button class="view" onclick="setView('top', this)">Top view</button></div>
+      <div style="margin-top:5px">Turn <button onclick="turnView(45)">&#10226; 45&deg;</button>
+        <button onclick="turnView(-45)">45&deg; &#10227;</button></div>
+      <div style="margin-top:5px">Eye height <input type="range" id="eye" min="0.8" max="3" step="0.1" value="1.6"
+             oninput="setEye(this.value)"> <span id="eyeVal">1.6</span> m</div>
+      <div>Zoom (FOV) <input type="range" id="fov" min="40" max="100" step="5" value="80"
+             oninput="setFov(this.value)"> <span id="fovVal">80</span>&deg;</div>
+      <div id="camout"></div>
+    </div>
+
+    <a-scene background="color: #DCE6EC" shadow="type: pcfsoft" renderer="antialias: true">
+
+      <!-- ===== LIGHTS ===== -->
+      <a-entity light="type: ambient; color: #FFFFFF; intensity: 1.1"></a-entity>
+      <!-- daylight coming from the window side -->
+      <a-entity light="type: directional; color: #FFF4E0; intensity: 1.6; castShadow: true;
+                       shadowCameraLeft: -5; shadowCameraRight: 5; shadowCameraTop: 5; shadowCameraBottom: -5"
+                position="-4 5 1"></a-entity>
+
+      <!-- ===== ROOM SHELL: floor + three walls (6 m x 6 m, 3 m high) ===== -->
+      <a-plane id="floor" position="0 0 -2" rotation="-90 0 0" width="6" height="6" color="#C8A27A" shadow="receive: true"></a-plane>
+      <!-- MODIFIED: back wall colour changed from cream #F2EAD3 to sage green #8FA98B -->
+      <a-box id="back-wall"  position="0 1.5 -5"  width="6" height="3" depth="0.1" color="#8FA98B" shadow="receive: true"></a-box>
+      <a-box id="left-wall"  position="-3 1.5 -2" width="0.1" height="3" depth="6" color="#E8DCC2" shadow="receive: true"></a-box>
+      <a-box id="right-wall" position="3 1.5 -2"  width="0.1" height="3" depth="6" color="#E8DCC2" shadow="receive: true"></a-box>
+      <!-- skirting boards -->
+      <a-box position="0 0.05 -4.93"  width="6" height="0.1" depth="0.04" color="#FFFFFF"></a-box>
+      <a-box position="-2.93 0.05 -2" width="0.04" height="0.1" depth="6" color="#FFFFFF"></a-box>
+      <a-box position="2.93 0.05 -2"  width="0.04" height="0.1" depth="6" color="#FFFFFF"></a-box>
+
+      <!-- ===== RUG ===== -->
+      <a-plane position="0 0.006 -3.2" rotation="-90 0 0" width="3.0" height="2.2" color="#E9DFCF" shadow="receive: true"></a-plane>
+      <a-plane position="0 0.008 -3.2" rotation="-90 0 0" width="2.7" height="1.9" color="#D6C3A5" shadow="receive: true"></a-plane>
+
+      <!-- ===== SOFA (against the back wall) ===== -->
+      <a-entity id="sofa" position="0 0 -4.4" shadow="cast: true">
+        <a-box position="0 0.22 0"       width="2.2"  height="0.3"  depth="0.9"  color="#5E6E84"></a-box>
+        <a-box position="-0.54 0.43 0.05" width="1.04" height="0.13" depth="0.76" color="#71819A"></a-box>
+        <a-box position="0.54 0.43 0.05"  width="1.04" height="0.13" depth="0.76" color="#71819A"></a-box>
+        <a-box position="0 0.68 -0.35"   width="2.2"  height="0.55" depth="0.2"  color="#5E6E84"></a-box>
+        <a-box position="-1.06 0.33 0"   width="0.14" height="0.6"  depth="0.9"  color="#56657A"></a-box>
+        <a-box position="1.06 0.33 0"    width="0.14" height="0.6"  depth="0.9"  color="#56657A"></a-box>
+        <!-- cushions -->
+        <a-box position="-0.7 0.68 -0.18" rotation="-12 10 0" width="0.42" height="0.42" depth="0.12" color="#D4A24C"></a-box>
+        <a-box position="0.7 0.68 -0.18"  rotation="-12 -10 0" width="0.42" height="0.42" depth="0.12" color="#C8664B"></a-box>
+        <!-- legs -->
+        <a-cylinder position="-1 0.035 0.36"  radius="0.03" height="0.07" color="#3B2A1E"></a-cylinder>
+        <a-cylinder position="1 0.035 0.36"   radius="0.03" height="0.07" color="#3B2A1E"></a-cylinder>
+        <a-cylinder position="-1 0.035 -0.36" radius="0.03" height="0.07" color="#3B2A1E"></a-cylinder>
+        <a-cylinder position="1 0.035 -0.36"  radius="0.03" height="0.07" color="#3B2A1E"></a-cylinder>
+      </a-entity>
+
+      <!-- ===== COFFEE TABLE + decor ===== -->
+      <a-entity id="coffee-table" position="0 0 -3.2" shadow="cast: true">
+        <a-box position="0 0.42 0" width="1.1" height="0.05" depth="0.6" color="#A47148"></a-box>
+        <a-cylinder position="-0.48 0.2 0.24"  radius="0.025" height="0.4" color="#2C2C2C"></a-cylinder>
+        <a-cylinder position="0.48 0.2 0.24"   radius="0.025" height="0.4" color="#2C2C2C"></a-cylinder>
+        <a-cylinder position="-0.48 0.2 -0.24" radius="0.025" height="0.4" color="#2C2C2C"></a-cylinder>
+        <a-cylinder position="0.48 0.2 -0.24"  radius="0.025" height="0.4" color="#2C2C2C"></a-cylinder>
+        <a-cylinder position="-0.25 0.555 0" radius="0.06" height="0.22" color="#2E6F6B"></a-cylinder>
+        <a-box position="0.25 0.465 0.02" width="0.3" height="0.04" depth="0.22" color="#E5E1D8"></a-box>
+        <a-box position="0.26 0.5 0.02"   width="0.26" height="0.03" depth="0.2" rotation="0 12 0" color="#9B3D2E"></a-box>
+      </a-entity>
+
+      <!-- ===== ARMCHAIR (the movable chair) ===== -->
+      <!-- MODIFIED: chair moved from "-1.3 0 -2.4" to "1.3 0 -2.4" and turned from 120 to 240 degrees -->
+      <a-entity id="chair" position="1.3 0 -2.4" rotation="0 240 0" shadow="cast: true">
+        <a-box position="0 0.32 0"       width="0.8"  height="0.25" depth="0.75" color="#B03A2E"></a-box>
+        <a-box position="0 0.49 0.04"    width="0.6"  height="0.1"  depth="0.62" color="#C0463A"></a-box>
+        <a-box position="0 0.72 -0.3"    width="0.8"  height="0.55" depth="0.16" color="#B03A2E"></a-box>
+        <a-box position="-0.34 0.55 0"   width="0.12" height="0.22" depth="0.75" color="#A3352A"></a-box>
+        <a-box position="0.34 0.55 0"    width="0.12" height="0.22" depth="0.75" color="#A3352A"></a-box>
+        <a-cylinder position="-0.32 0.1 0.3"  radius="0.025" height="0.2" color="#5A3A22"></a-cylinder>
+        <a-cylinder position="0.32 0.1 0.3"   radius="0.025" height="0.2" color="#5A3A22"></a-cylinder>
+        <a-cylinder position="-0.32 0.1 -0.3" radius="0.025" height="0.2" color="#5A3A22"></a-cylinder>
+        <a-cylinder position="0.32 0.1 -0.3"  radius="0.025" height="0.2" color="#5A3A22"></a-cylinder>
+      </a-entity>
+
+      <!-- ===== FLOOR LAMP (back-left corner) with warm light ===== -->
+      <a-entity id="floor-lamp" position="-2.35 0 -4.35" shadow="cast: true">
+        <a-cylinder position="0 0.015 0" radius="0.16" height="0.03" color="#2C2C2C"></a-cylinder>
+        <a-cylinder position="0 0.8 0"   radius="0.015" height="1.55" color="#2C2C2C"></a-cylinder>
+        <a-cone position="0 1.62 0" radius-bottom="0.26" radius-top="0.15" height="0.32" open-ended="true"
+                material="color: #F3E6C8; side: double; emissive: #FFE2A8; emissiveIntensity: 0.5"></a-cone>
+        <a-entity position="0 1.5 0" light="type: point; color: #FFD9A0; intensity: 1.2; distance: 5"></a-entity>
+      </a-entity>
+
+      <!-- ===== WINDOW + CURTAINS (left wall) ===== -->
+      <a-box position="-2.94 1.55 -2.6" width="0.04" height="1.4" depth="1.7" color="#FFFFFF"></a-box>
+      <a-plane position="-2.91 1.55 -2.6" rotation="0 90 0" width="1.5" height="1.2" material="color: #BFDDF0; shader: flat"></a-plane>
+      <a-box position="-2.9 1.55 -2.6" width="0.03" height="1.2" depth="0.05" color="#FFFFFF"></a-box>
+      <a-box position="-2.9 1.55 -2.6" width="0.03" height="0.05" depth="1.5" color="#FFFFFF"></a-box>
+      <a-box position="-2.88 1.3 -1.6"  width="0.05" height="2.4" depth="0.35" color="#EADBC8" shadow="cast: true"></a-box>
+      <a-box position="-2.88 1.3 -3.6"  width="0.05" height="2.4" depth="0.35" color="#EADBC8" shadow="cast: true"></a-box>
+      <a-cylinder position="-2.86 2.52 -2.6" rotation="90 0 0" radius="0.015" height="2.5" color="#2C2C2C"></a-cylinder>
+
+      <!-- ===== BOOKSHELF (right wall) ===== -->
+      <a-entity id="bookshelf" position="2.76 0 -2.6" rotation="0 -90 0" shadow="cast: true">
+        <a-box position="-0.58 0.95 0" width="0.04" height="1.9" depth="0.35" color="#EDE6DA"></a-box>
+        <a-box position="0.58 0.95 0"  width="0.04" height="1.9" depth="0.35" color="#EDE6DA"></a-box>
+        <a-box position="0 0.02 0"  width="1.2" height="0.04" depth="0.35" color="#EDE6DA"></a-box>
+        <a-box position="0 0.5 0"   width="1.2" height="0.04" depth="0.35" color="#EDE6DA"></a-box>
+        <a-box position="0 0.98 0"  width="1.2" height="0.04" depth="0.35" color="#EDE6DA"></a-box>
+        <a-box position="0 1.46 0"  width="1.2" height="0.04" depth="0.35" color="#EDE6DA"></a-box>
+        <a-box position="0 1.89 0"  width="1.2" height="0.04" depth="0.35" color="#EDE6DA"></a-box>
+        <!-- books -->
+        <a-box position="-0.45 0.66 0" width="0.06" height="0.28" depth="0.22" color="#9B3D2E"></a-box>
+        <a-box position="-0.38 0.65 0" width="0.05" height="0.26" depth="0.22" color="#2E6F6B"></a-box>
+        <a-box position="-0.31 0.67 0" width="0.07" height="0.3"  depth="0.22" color="#D4A24C"></a-box>
+        <a-box position="-0.24 0.64 0" width="0.05" height="0.24" depth="0.22" color="#5E6E84"></a-box>
+        <a-box position="0.3 0.56 0"   width="0.32" height="0.08" depth="0.24" color="#E5E1D8"></a-box>
+        <a-box position="0.3 0.63 0"   width="0.28" height="0.06" depth="0.22" color="#9B3D2E"></a-box>
+        <a-box position="0.35 1.14 0"  width="0.06" height="0.28" depth="0.22" color="#2E6F6B"></a-box>
+        <a-box position="0.42 1.13 0"  width="0.05" height="0.26" depth="0.22" color="#C8664B"></a-box>
+        <a-box position="0.49 1.15 0"  width="0.06" height="0.3"  depth="0.22" color="#3B2A1E"></a-box>
+        <a-sphere position="-0.3 1.1 0" radius="0.1" color="#D4A24C"></a-sphere>
+        <a-box position="-0.4 1.62 0"  width="0.05" height="0.28" depth="0.22" color="#5E6E84"></a-box>
+        <a-box position="-0.33 1.62 0" width="0.06" height="0.28" depth="0.22" color="#D4A24C"></a-box>
+        <a-cylinder position="0.25 1.56 0" radius="0.08" height="0.16" color="#B9643F"></a-cylinder>
+        <a-sphere position="0.25 1.7 0" radius="0.12" color="#5E8C4F"></a-sphere>
+      </a-entity>
+
+      <!-- ===== PLANT (back-right corner) ===== -->
+      <a-entity id="plant" position="2.4 0 -4.45" shadow="cast: true">
+        <a-cylinder position="0 0.22 0" radius="0.22" height="0.44" color="#B9643F"></a-cylinder>
+        <a-sphere position="0 0.75 0"     radius="0.3"  color="#4F7942"></a-sphere>
+        <a-sphere position="0.12 1.05 0.05" radius="0.25" color="#5E8C4F"></a-sphere>
+        <a-sphere position="-0.1 1.25 -0.05" radius="0.2" color="#4F7942"></a-sphere>
+      </a-entity>
+
+      <!-- ===== SIDE TABLE (next to sofa) ===== -->
+      <a-entity id="side-table" position="1.5 0 -4.45" shadow="cast: true">
+        <a-cylinder position="0 0.55 0"  radius="0.24" height="0.03" color="#A47148"></a-cylinder>
+        <a-cylinder position="0 0.27 0"  radius="0.03" height="0.54" color="#2C2C2C"></a-cylinder>
+        <a-cylinder position="0 0.01 0"  radius="0.16" height="0.02" color="#2C2C2C"></a-cylinder>
+        <a-cylinder position="0 0.65 0"  radius="0.05" height="0.18" color="#E5E1D8"></a-cylinder>
+      </a-entity>
+
+      <!-- ===== WALL ART (above the sofa) ===== -->
+      <a-box   position="-0.45 1.75 -4.93" width="0.72" height="0.52" depth="0.03" color="#2C2C2C"></a-box>
+      <a-plane position="-0.45 1.75 -4.91" width="0.64" height="0.44" material="color: #D4A24C; shader: flat"></a-plane>
+      <a-plane position="-0.55 1.7 -4.905" width="0.3" height="0.3" material="color: #C8664B; shader: flat"></a-plane>
+      <a-box   position="0.45 1.75 -4.93" width="0.72" height="0.52" depth="0.03" color="#2C2C2C"></a-box>
+      <a-plane position="0.45 1.75 -4.91" width="0.64" height="0.44" material="color: #7F9BB3; shader: flat"></a-plane>
+      <a-circle position="0.5 1.75 -4.905" radius="0.13" material="color: #F2EAD3; shader: flat"></a-circle>
+
+      <!-- ===== CAMERA: eye height 1.6 m; mouse to look around, W A S D to walk; camera panel changes the view ===== -->
+      <a-entity id="rig" position="0 0 1">
+        <a-camera id="cam" position="0 1.6 0" camera="fov: 80" wasd-controls="acceleration: 20" look-controls></a-camera>
+      </a-entity>
+
+    </a-scene>
+
+    <!-- ===== INTERACTION SCRIPT ===== -->
+    <script>
+      const chair = document.querySelector('#chair');
+      const wall  = document.querySelector('#back-wall');
+      const START = { pos: '1.3 0 -2.4', rot: '0 240 0', colour: '#8FA98B' };
+      const LIMIT = 2.4;   // keep the chair inside the room
+
+      function round(v) { return Math.round(v * 100) / 100; }
+
+      function showValues() {
+        const p = chair.getAttribute('position');
+        const r = chair.getAttribute('rotation');
+        document.querySelector('#inX').value = round(p.x);
+        document.querySelector('#inZ').value = round(p.z);
+        document.querySelector('#inR').value = round(r.y);
+        document.querySelector('#readout').innerHTML =
+          'chair position="' + round(p.x) + ' ' + round(p.y) + ' ' + round(p.z) + '"<br>' +
+          'chair rotation="0 ' + round(r.y) + ' 0"<br>' +
+          'back wall colour="' + wall.getAttribute('color') + '"<br>' +
+          'side walls colour="' + document.querySelector('#left-wall').getAttribute('color') + '"';
+      }
+
+      // place the chair at exact coordinates typed by the user
+      function applyPosition() {
+        const x = parseFloat(document.querySelector('#inX').value);
+        const z = parseFloat(document.querySelector('#inZ').value);
+        const r = parseFloat(document.querySelector('#inR').value);
+        const p = chair.getAttribute('position');
+        if (!isNaN(x) && !isNaN(z)) {
+          chair.setAttribute('position', { x: Math.max(-LIMIT, Math.min(LIMIT, x)), y: p.y, z: Math.max(-4.0, Math.min(0.5, z)) });
+        }
+        if (!isNaN(r)) chair.setAttribute('rotation', { x: 0, y: r, z: 0 });
+        showValues();
+      }
+
+      function moveChair(dx, dz) {
+        const p = chair.getAttribute('position');
+        const x = Math.max(-LIMIT, Math.min(LIMIT, p.x + dx));
+        const z = Math.max(-4.0,   Math.min(0.5,   p.z + dz));
+        chair.setAttribute('position', { x: round(x), y: p.y, z: round(z) });
+        showValues();
+      }
+
+      function rotateChair(deg) {
+        const r = chair.getAttribute('rotation');
+        chair.setAttribute('rotation', { x: 0, y: (r.y + deg) % 360, z: 0 });
+        showValues();
+      }
+
+      // paint the chosen wall(s); several colours can be tried one after another
+      function wallColour(c) {
+        const t = document.querySelector('#target').value;
+        const ids = t === 'back' ? ['#back-wall'] : t === 'sides' ? ['#left-wall', '#right-wall']
+                  : ['#back-wall', '#left-wall', '#right-wall'];
+        ids.forEach(function (id) { document.querySelector(id).setAttribute('color', c); });
+        document.querySelector('#picker').value = c;
+        document.querySelectorAll('.swatch').forEach(function (b) {
+          b.classList.toggle('active', b.title && b.style.backgroundColor === hexToRgb(c));
+        });
+        showValues();
+      }
+      function hexToRgb(h) {
+        const n = parseInt(h.slice(1), 16);
+        return 'rgb(' + (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ')';
+      }
+
+      function resetRoom() {
+        chair.setAttribute('position', START.pos);
+        chair.setAttribute('rotation', START.rot);
+        wall.setAttribute('color', START.colour);
+        document.querySelector('#left-wall').setAttribute('color', '#E8DCC2');
+        document.querySelector('#right-wall').setAttribute('color', '#E8DCC2');
+        showValues();
+      }
+
+      // ===== CAMERA VIEW CONTROLLER =====
+      const rig = document.querySelector('#rig');
+      const cam = document.querySelector('#cam');
+      // preset views: rig position, eye height, look up/down (pitch) and turn (yaw) in degrees
+      const VIEWS = {
+        entrance: { pos: '0 0 1',     h: 1.6,  pitch: -5,  yaw: 0 },
+        corner:   { pos: '2.3 0 0.6', h: 1.7,  pitch: -12, yaw: 38 },
+        window:   { pos: '-2.2 0 0.4', h: 1.6, pitch: -10, yaw: -35 },
+        seated:   { pos: '0 0 -1.6',  h: 1.15, pitch: -8,  yaw: 0 },
+        top:      { pos: '0 0 -2',    h: 8.5,  pitch: -90, yaw: 0 }
+      };
+      const deg = Math.PI / 180;
+
+      function setView(name, btn) {
+        const v = VIEWS[name];
+        const lc = cam.components['look-controls'];
+        rig.setAttribute('position', v.pos);
+        cam.setAttribute('position', { x: 0, y: v.h, z: 0 });
+        lc.pitchObject.rotation.x = v.pitch * deg;
+        lc.yawObject.rotation.y = v.yaw * deg;
+        document.querySelector('#eye').value = Math.min(3, v.h);
+        document.querySelector('#eyeVal').textContent = v.h;
+        document.querySelectorAll('#campanel .view').forEach(function (b) { b.classList.toggle('on', b === btn); });
+        showCam();
+      }
+
+      function turnView(a) {
+        cam.components['look-controls'].yawObject.rotation.y += a * deg;
+        showCam();
+      }
+
+      function setEye(h) {
+        const p = cam.getAttribute('position');
+        cam.setAttribute('position', { x: p.x, y: parseFloat(h), z: p.z });
+        document.querySelector('#eyeVal').textContent = h;
+        showCam();
+      }
+
+      function setFov(f) {
+        cam.setAttribute('camera', 'fov', parseFloat(f));
+        document.querySelector('#fovVal').textContent = f;
+        showCam();
+      }
+
+      function showCam() {
+        const r = rig.getAttribute('position'), c = cam.getAttribute('position');
+        const lc = cam.components['look-controls'];
+        document.querySelector('#camout').innerHTML =
+          'camera position="' + round(r.x + c.x) + ' ' + round(c.y) + ' ' + round(r.z + c.z) + '"<br>' +
+          'turn ' + round(lc.yawObject.rotation.y / deg) + '&deg;, tilt ' + round(lc.pitchObject.rotation.x / deg) +
+          '&deg;, fov ' + cam.getAttribute('camera').fov + '&deg;';
+      }
+
+      // keyboard shortcuts (W A S D are already used to walk)
+      document.addEventListener('keydown', function (e) {
+        const k = e.key.toLowerCase();
+        if (k === 'j') moveChair(-0.25, 0);
+        if (k === 'l') moveChair(0.25, 0);
+        if (k === 'i') moveChair(0, -0.25);
+        if (k === 'k') moveChair(0, 0.25);
+        if (k === 'r') rotateChair(15);
+      });
+
+      document.querySelector('a-scene').addEventListener('loaded', function () {
+        showValues();
+        setView('entrance', document.querySelector('#campanel .view'));
+      });
+    </script>
+  </body>
+</html>
